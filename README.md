@@ -1,12 +1,18 @@
-# Trimmy ✂️ — Paste once, run once.
+# Trimmy OCR ✂️🔍 — Paste once, run once. Now from screenshots too.
 
-[![CI](https://img.shields.io/github/actions/workflow/status/steipete/Trimmy/ci.yml?branch=main&style=flat-square&label=ci)](https://github.com/steipete/Trimmy/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/steipete/Trimmy?style=flat-square)](https://github.com/steipete/Trimmy/releases/latest)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-0d0c0a?style=flat-square)](https://www.apple.com/macos/)
-[![License](https://img.shields.io/github/license/steipete/Trimmy?style=flat-square)](LICENSE)
-[![Homebrew](https://img.shields.io/badge/homebrew-steipete%2Ftap%2Ftrimmy-c4391f?style=flat-square)](https://github.com/steipete/homebrew-tap)
+[![License](https://img.shields.io/github/license/bixentemal/Trimmy?style=flat-square)](LICENSE)
+[![Upstream](https://img.shields.io/badge/fork%20of-steipete%2FTrimmy-blue?style=flat-square)](https://github.com/steipete/Trimmy)
+
+> **This is a fork of [steipete/Trimmy](https://github.com/steipete/Trimmy)** that adds one feature:
+> **Paste Text from Image**. Everything else is upstream's work, unchanged. The app is named
+> **Trimmy OCR** and uses its own bundle identifier, so it installs and runs alongside the official
+> Trimmy without touching its settings or permissions.
 
 Trimmy is a macOS menu-bar app that turns copied multi-line shell snippets into one pasteable command. It watches the clipboard and uses command cues plus configurable sensitivity to avoid rewriting ordinary prose and code.
+
+This fork adds a second source of text: **any image on your clipboard**. Copy a screenshot of a
+command, a code block in a video call, or a page of a book, and paste it as text.
 
 ![Trimmy menu showing Paste Trimmed and Paste Original to Ghostty](trimmy.png)
 
@@ -21,13 +27,27 @@ Trimmy rewrites the copy once; your next paste is a single command.
 
 ## Install
 
-On an Apple silicon Mac running macOS 15 or later:
+This fork is **not signed with an Apple Developer ID and not notarized**, because it is built without
+a paid signing identity. macOS therefore quarantines the download and refuses to open it until you
+clear that flag yourself. Install it only if you are comfortable with that.
+
+1. Download `TrimmyOCR-<version>.zip` from [the latest release](https://github.com/bixentemal/Trimmy/releases/latest).
+2. Unzip it and move `TrimmyOCR.app` to `/Applications`.
+3. Remove the quarantine flag, otherwise macOS reports the app as damaged:
 
 ```sh
-brew install --cask steipete/tap/trimmy
+xattr -dr com.apple.quarantine /Applications/TrimmyOCR.app
 ```
 
-You can instead download the signed app from [GitHub Releases](https://github.com/steipete/Trimmy/releases/latest). Sparkle checks for app updates after installation.
+4. Open it. The scissors icon appears in the menu bar.
+5. Grant **Accessibility** permission when prompted (System Settings → Privacy & Security →
+   Accessibility). Every paste action needs it; automatic clipboard trimming works without it.
+
+Prefer the official, signed, notarized app without OCR? Install upstream instead:
+`brew install --cask steipete/tap/trimmy`. Both can be installed at the same time.
+
+Auto-updates are disabled in this fork — it has no key to sign an update feed with. Check the
+releases page for new builds.
 
 ## Quick start
 
@@ -43,6 +63,40 @@ is ready
 The default sensitivity is Low in general apps and Normal in terminals. Use **Paste Original** from the menu whenever you need the untouched copy.
 
 ![Terminal example showing a wrapped command flattened into one line](term-example.png)
+
+## Read text from images
+
+When the clipboard holds an image, the menu shows **Paste Text from Image**. It recognizes the text
+on device, pastes it into the frontmost app, and puts the image back on the clipboard — so the copy
+you made is still there afterwards.
+
+```text
+┌─────────────────────────┐
+│ Deploy checklist        │     Deploy checklist
+│                         │
+│ • Run the test suite    │  →  • Run the test suite
+│ • Tag the release       │     • Tag the release
+│     - use vMAJOR.MINOR  │         - use vMAJOR.MINOR
+└─────────────────────────┘
+```
+
+Recognition uses Apple's Vision framework — the same engine behind Live Text. Nothing leaves your
+Mac, there is no API key, and it works offline.
+
+**Layout is reconstructed, not just characters.** Vision returns each line's text and where it sits,
+but strips indentation and blank space. This fork rebuilds both from the recognized geometry:
+
+- Lines are ordered top to bottom, and fragments sharing a visual line are merged left to right.
+- Horizontal offsets become leading spaces, measured against the actual character width of the
+  recognized text, so indentation survives at any font size or screen resolution.
+- Vertical gaps wider than the usual line pitch become blank lines, restoring paragraph breaks.
+- Near-equal indents snap to a shared level, so recognition jitter cannot stagger a list.
+
+The action is off the critical path: nothing runs until you invoke it, so copying a screenshot never
+triggers background work.
+
+Turn the menu entry off in **Settings → General → Menu actions**. Assign a global shortcut in
+**Settings → Shortcuts** (default ⌘⌥⇧O, disabled until you enable it).
 
 ## Choose when Trimmy acts
 
@@ -66,8 +120,6 @@ These paste actions need macOS Accessibility permission. Trimmy prompts for it w
 ## Other cleanup actions
 
 The menu can reflow hard-wrapped Markdown while preserving headings, lists, blank lines, and fenced code. A separate action removes URL query parameters while retaining configured identity parameters such as YouTube video IDs, GitHub tabs, and Figma node IDs.
-
-When the clipboard holds an image, **Paste Text from Image** recognizes its text on device, pastes it, and restores the image to the clipboard. Line breaks, list bullets, indentation, and paragraph breaks survive the round trip. It is available from the menu and can take a global shortcut.
 
 Box-drawing gutters such as `│` and `┃` can also be removed from copied terminal output without stripping real shell pipes.
 
@@ -95,17 +147,23 @@ The [technical specification](docs/spec.md) covers the detection heuristics, set
 
 ## Development
 
-Trimmy requires Swift 6.2 and macOS 15 or later.
+Trimmy requires Swift 6.2 and macOS 15 or later, and `xcode-select` must point at Xcode rather than
+the Command Line Tools (the SwiftUI previews macro plugin lives in Xcode).
 
 ```sh
 swift build
 swift test
 pnpm check
-./Scripts/package_app.sh debug
+./Scripts/package_app.sh release   # produces TrimmyOCR.app
 ```
+
+Packaging signs ad-hoc by default in this fork, so it works without a Developer ID. Set
+`APP_IDENTITY` to sign with your own certificate instead.
 
 ## Related
 
+- [steipete/Trimmy](https://github.com/steipete/Trimmy) is the upstream project this forks. All
+  credit for Trimmy itself goes there; this fork only adds image text recognition.
 - [trimmy.app](https://trimmy.app) is the project website.
 - [Alfred Trimmy](https://github.com/jimmystridh/alfred-trimmy) is a community Alfred workflow.
 - [CodexBar](https://codexbar.app) keeps Codex token windows visible in the menu bar.
@@ -114,4 +172,4 @@ pnpm check
 
 ## License
 
-[MIT](LICENSE) — built by [Peter Steinberger](https://github.com/steipete) in Vienna, with help from a small pair of scissors.
+[MIT](LICENSE) — built by [Peter Steinberger](https://github.com/steipete) in Vienna, with help from a small pair of scissors. Image text recognition added in this fork by [bixentemal](https://github.com/bixentemal).

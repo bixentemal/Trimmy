@@ -77,7 +77,7 @@ PY
 patch_keyboard_shortcuts
 
 swift build -c "$CONF"
-APP="$ROOT/Trimmy.app"
+APP="$ROOT/TrimmyOCR.app"
 APP_ENTITLEMENTS="$ROOT/Trimmy.entitlements"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
@@ -90,16 +90,16 @@ if [[ -f "$ICON_SOURCE" ]]; then
   iconutil --convert icns --output "$ICON_TARGET" "$ICON_SOURCE"
 fi
 
-BUNDLE_ID="com.steipete.trimmy"
-FEED_URL="https://raw.githubusercontent.com/steipete/Trimmy/main/appcast.xml"
-AUTO_CHECKS=true
+# Fork build: distinct identity so it coexists with upstream Trimmy, and no Sparkle feed —
+# this fork has no signing key to publish signed appcast entries with.
+BUNDLE_ID="com.bixentemal.trimmy-ocr"
+FEED_URL=""
+AUTO_CHECKS=false
 LOWER_CONF=$(printf "%s" "$CONF" | tr '[:upper:]' '[:lower:]')
 BUILD_TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 GIT_COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 if [[ "$LOWER_CONF" == "debug" ]]; then
-  BUNDLE_ID="com.steipete.trimmy.debug"
-  FEED_URL=""
-  AUTO_CHECKS=false
+  BUNDLE_ID="com.bixentemal.trimmy-ocr.debug"
 fi
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -107,8 +107,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key><string>Trimmy</string>
-    <key>CFBundleDisplayName</key><string>Trimmy</string>
+    <key>CFBundleName</key><string>Trimmy OCR</string>
+    <key>CFBundleDisplayName</key><string>Trimmy OCR</string>
     <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
     <key>CFBundleExecutable</key><string>Trimmy</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -118,7 +118,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>LSUIElement</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>Trimmy reads the active browser URL only to honor your site auto-trim blocklist.</string>
     <key>CFBundleIconFile</key><string>Icon</string>
-    <key>NSHumanReadableCopyright</key><string>2026 Peter Steinberger. MIT License.</string>
+    <key>NSHumanReadableCopyright</key><string>2026 Peter Steinberger. MIT License. Fork build by bixentemal.</string>
     <key>TrimmyBuildTimestamp</key><string>${BUILD_TIMESTAMP}</string>
     <key>TrimmyGitCommit</key><string>${GIT_COMMIT}</string>
     <key>SUFeedURL</key><string>${FEED_URL}</string>
@@ -153,8 +153,12 @@ if [[ -d ".build/$CONF/Sparkle.framework" ]]; then
   cp -R ".build/$CONF/Sparkle.framework" "$APP/Contents/Frameworks/"
   chmod -R a+rX "$APP/Contents/Frameworks/Sparkle.framework"
   install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Trimmy"
-  CODESIGN_ID="${APP_IDENTITY:-Developer ID Application: Peter Steinberger (Y5PE65HELJ)}"
-  function resign() { codesign --force --timestamp --options runtime --sign "$CODESIGN_ID" "$1"; }
+  CODESIGN_ID="${APP_IDENTITY:--}"
+  SIGN_FLAGS=(--force --timestamp --options runtime)
+  if [[ "$CODESIGN_ID" == "-" ]]; then
+    SIGN_FLAGS=(--force)
+  fi
+  function resign() { codesign "${SIGN_FLAGS[@]}" --sign "$CODESIGN_ID" "$1"; }
   SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
   resign "$SPARKLE"
   resign "$SPARKLE/Versions/B/Sparkle"
@@ -181,7 +185,11 @@ xattr -cr "$APP"
 find "$APP" -name '._*' -delete
 
 # Sign the app bundle after cleanup
-CODESIGN_ID="${APP_IDENTITY:-Developer ID Application: Peter Steinberger (Y5PE65HELJ)}"
-codesign --force --timestamp --options runtime --entitlements "$APP_ENTITLEMENTS" --sign "$CODESIGN_ID" "$APP"
+CODESIGN_ID="${APP_IDENTITY:--}"
+SIGN_FLAGS=(--force --timestamp --options runtime)
+if [[ "$CODESIGN_ID" == "-" ]]; then
+  SIGN_FLAGS=(--force)
+fi
+codesign "${SIGN_FLAGS[@]}" --entitlements "$APP_ENTITLEMENTS" --sign "$CODESIGN_ID" "$APP"
 
 echo "Created $APP"

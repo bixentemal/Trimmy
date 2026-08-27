@@ -4,8 +4,8 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_BUNDLE="${ROOT_DIR}/Trimmy.app"
-APP_PROCESS_PATTERN="Trimmy.app/Contents/MacOS/Trimmy"
+APP_BUNDLE="${ROOT_DIR}/TrimmyOCR.app"
+APP_PROCESS_PATTERN="TrimmyOCR.app/Contents/MacOS/Trimmy"
 DEBUG_PROCESS_PATTERN="${ROOT_DIR}/.build/debug/Trimmy"
 RELEASE_PROCESS_PATTERN="${ROOT_DIR}/.build/release/Trimmy"
 
