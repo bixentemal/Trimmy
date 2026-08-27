@@ -26,6 +26,7 @@ public final class AppSettings: ObservableObject {
     @Published public private(set) var parsedURLQueryParamRules: [URLQueryParamRule] = []
     @AppStorage("usePasteboardFallbacks") var usePasteboardFallbacks: Bool = false
     @AppStorage("showMarkdownReformatOption") var showMarkdownReformatOption: Bool = true
+    @AppStorage("showImageTextOption") var showImageTextOption: Bool = true
     @AppStorage("launchAtLogin") var launchAtLogin: Bool = false {
         didSet { LaunchAtLoginManager.setEnabled(self.launchAtLogin) }
     }
@@ -42,9 +43,14 @@ public final class AppSettings: ObservableObject {
         didSet { self.autoTrimHotkeyEnabledChanged?(self.autoTrimHotkeyEnabled) }
     }
 
+    @AppStorage("pasteImageTextHotkeyEnabled") var pasteImageTextHotkeyEnabled: Bool = false {
+        didSet { self.pasteImageTextHotkeyEnabledChanged?(self.pasteImageTextHotkeyEnabled) }
+    }
+
     var pasteTrimmedHotkeyEnabledChanged: ((Bool) -> Void)?
     var pasteOriginalHotkeyEnabledChanged: ((Bool) -> Void)?
     var autoTrimHotkeyEnabledChanged: ((Bool) -> Void)?
+    var pasteImageTextHotkeyEnabledChanged: ((Bool) -> Void)?
 
     #if DEBUG
     @AppStorage("debugPaneEnabled") var debugPaneEnabled: Bool = false

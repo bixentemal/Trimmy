@@ -26,10 +26,19 @@ struct GeneralSettingsPane: View {
                 "Menu actions",
                 subtitle: "Choose which optional transformations appear in the Trimmy menu.")
             {
-                PreferenceToggleRow(
-                    title: "Show Markdown reformat",
-                    subtitle: "Reflow wrapped Markdown while preserving headings, lists, and code fences.",
-                    binding: self.$settings.showMarkdownReformatOption)
+                VStack(alignment: .leading, spacing: 16) {
+                    PreferenceToggleRow(
+                        title: "Show Markdown reformat",
+                        subtitle: "Reflow wrapped Markdown while preserving headings, lists, and code fences.",
+                        binding: self.$settings.showMarkdownReformatOption)
+
+                    Divider()
+
+                    PreferenceToggleRow(
+                        title: "Show Paste Text from Image",
+                        subtitle: "Recognize text in a copied image and paste it, keeping the image on the clipboard.",
+                        binding: self.$settings.showImageTextOption)
+                }
             }
 
             SettingsSection(

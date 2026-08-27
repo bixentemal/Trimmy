@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.10.2 — Unreleased
+- Menu: add a “Paste Text from Image” action that runs on-device text recognition on a copied image, pastes the result, and puts the image back on the clipboard. Indentation and paragraph breaks are rebuilt from the recognized layout. Toggle it in Settings → General; assign a shortcut in Settings → Shortcuts.
 - Terminal detection now recognizes cmux by bundle identifier and app name, so copies use terminal-specific trimming (thanks @gustavosmendes).
 - Dependencies: update KeyboardShortcuts to 2.4.0 for shortcut-recorder fixes while preserving Swift 6.2 compatibility.
 

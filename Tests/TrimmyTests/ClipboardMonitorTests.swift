@@ -579,4 +579,75 @@ struct ClipboardMonitorTests {
         #expect(struckChars.contains("⇥"))
         #expect(struckChars.contains("⏎"))
     }
+
+    @Test
+    func `paste text from image pastes recognized text and restores the image`() async throws {
+        let settings = AppSettings()
+        settings.autoTrimEnabled = false
+        let pasteboard = makeTestPasteboard()
+        let imageData = try makeTextPNG("Hello world")
+        pasteboard.setData(imageData, forType: .png)
+
+        var pastedString: String?
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: pasteboard,
+            pasteRestoreDelay: .milliseconds(0),
+            pasteAction: { pastedString = pasteboard.string(forType: .string) },
+            accessibilityPermission: StubAccessibilityPermission())
+
+        #expect(monitor.clipboardHasImage())
+        let didPaste = await monitor.pasteTextFromImage()
+        #expect(didPaste)
+        #expect(pastedString?.lowercased().contains("hello") == true)
+        #expect(monitor.lastSummary.lowercased().contains("hello"))
+
+        // Restore runs on the main queue after pasteRestoreDelay.
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(pasteboard.data(forType: .png) == imageData)
+    }
+
+    @Test
+    func `paste text from image reports an empty clipboard`() async {
+        let settings = AppSettings()
+        let pasteboard = makeTestPasteboard()
+        var pasteTriggered = false
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: pasteboard,
+            pasteRestoreDelay: .milliseconds(0),
+            pasteAction: { pasteTriggered = true },
+            accessibilityPermission: StubAccessibilityPermission())
+
+        pasteboard.setString("echo hi", forType: .string)
+        #expect(monitor.clipboardHasImage() == false)
+        let didPaste = await monitor.pasteTextFromImage()
+        #expect(didPaste == false)
+        #expect(pasteTriggered == false)
+        #expect(monitor.lastSummary == "No image on the clipboard.")
+    }
+
+    @Test
+    func `paste text from image is inert when setting is disabled`() async throws {
+        let settings = AppSettings()
+        settings.showImageTextOption = false
+        defer { settings.showImageTextOption = true }
+        let pasteboard = makeTestPasteboard()
+        let imageData = try makeTextPNG("Hello world")
+        pasteboard.setData(imageData, forType: .png)
+
+        var pasteTriggered = false
+        let monitor = ClipboardMonitor(
+            settings: settings,
+            pasteboard: pasteboard,
+            pasteRestoreDelay: .milliseconds(0),
+            pasteAction: { pasteTriggered = true },
+            accessibilityPermission: StubAccessibilityPermission())
+
+        let didPaste = await monitor.pasteTextFromImage()
+        #expect(didPaste == false)
+        #expect(pasteTriggered == false)
+        #expect(monitor.lastSummary == "Image text option disabled.")
+        #expect(pasteboard.data(forType: .png) == imageData)
+    }
 }

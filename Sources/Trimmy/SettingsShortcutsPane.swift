@@ -30,6 +30,14 @@ struct HotkeySettingsPane: View {
                     Divider()
 
                     ShortcutSettingsRow(
+                        title: "Paste Text from Image",
+                        subtitle: "Run text recognition on a copied image and paste what it finds.",
+                        isEnabled: self.$settings.pasteImageTextHotkeyEnabled,
+                        shortcut: .pasteImageText)
+
+                    Divider()
+
+                    ShortcutSettingsRow(
                         title: "Toggle Auto-Trim",
                         subtitle: "Turn automatic trimming on or off without opening Trimmy.",
                         isEnabled: self.$settings.autoTrimHotkeyEnabled,

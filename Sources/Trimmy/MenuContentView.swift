@@ -71,6 +71,10 @@ struct MenuContentView: View {
         _ = self.monitor.pasteStrippingURLQueryParams()
     }
 
+    private func handlePasteTextFromImage() {
+        Task { await self.monitor.pasteTextFromImage() }
+    }
+
     private var targetAppLabel: String {
         ClipboardMonitor.ellipsize(self.monitor.frontmostAppName, limit: 30)
     }
@@ -186,6 +190,19 @@ extension MenuContentView {
                     .frame(maxWidth: 260, alignment: .leading)
             }
 
+            if self.settings.showImageTextOption, self.monitor.clipboardHasImage() {
+                Button("Paste Text from Image to \(self.targetAppLabel)") {
+                    self.handlePasteTextFromImage()
+                }
+                .applyKeyboardShortcut(self.pasteImageTextKeyboardShortcut)
+                Text("Recognizes text in the copied image, then restores the image.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 260, alignment: .leading)
+            }
+
             Button("Paste Original to \(self.targetAppLabel)\(self.originalStatsSuffix)") {
                 self.handlePasteOriginal()
             }
@@ -209,6 +226,12 @@ extension MenuContentView {
     private var pasteOriginalKeyboardShortcut: KeyboardShortcut? {
         guard self.settings.pasteOriginalHotkeyEnabled,
               let shortcut = KeyboardShortcuts.getShortcut(for: .pasteOriginal) else { return nil }
+        return shortcut.swiftUIShortcut
+    }
+
+    private var pasteImageTextKeyboardShortcut: KeyboardShortcut? {
+        guard self.settings.pasteImageTextHotkeyEnabled,
+              let shortcut = KeyboardShortcuts.getShortcut(for: .pasteImageText) else { return nil }
         return shortcut.swiftUIShortcut
     }
 

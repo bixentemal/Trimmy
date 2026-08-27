@@ -6,6 +6,7 @@ extension KeyboardShortcuts.Name {
     static let pasteTrimmed = Self("trimClipboard") // preserve existing user-defaults key
     static let pasteOriginal = Self("pasteOriginal")
     static let toggleAutoTrim = Self("toggleAutoTrim")
+    static let pasteImageText = Self("pasteImageText")
 }
 
 @MainActor
@@ -24,6 +25,9 @@ final class HotkeyManager: ObservableObject {
             self?.refreshRegistration()
         }
         self.settings.autoTrimHotkeyEnabledChanged = { [weak self] _ in
+            self?.refreshRegistration()
+        }
+        self.settings.pasteImageTextHotkeyEnabledChanged = { [weak self] _ in
             self?.refreshRegistration()
         }
         self.ensureDefaultShortcut()
@@ -49,6 +53,12 @@ final class HotkeyManager: ObservableObject {
             KeyboardShortcuts.enable(.toggleAutoTrim)
         } else {
             KeyboardShortcuts.disable(.toggleAutoTrim)
+        }
+
+        if self.settings.pasteImageTextHotkeyEnabled {
+            KeyboardShortcuts.enable(.pasteImageText)
+        } else {
+            KeyboardShortcuts.disable(.pasteImageText)
         }
     }
 
@@ -79,6 +89,9 @@ final class HotkeyManager: ObservableObject {
         KeyboardShortcuts.onKeyUp(for: .toggleAutoTrim) { [weak self] in
             self?.toggleAutoTrim()
         }
+        KeyboardShortcuts.onKeyUp(for: .pasteImageText) { [weak self] in
+            self?.handlePasteImageTextHotkey()
+        }
         self.handlerRegistered = true
     }
 
@@ -93,6 +106,11 @@ final class HotkeyManager: ObservableObject {
                 .init(.t, modifiers: [.command, .option, .shift]),
                 for: .pasteOriginal)
         }
+        if KeyboardShortcuts.getShortcut(for: .pasteImageText) == nil {
+            KeyboardShortcuts.setShortcut(
+                .init(.o, modifiers: [.command, .option, .shift]),
+                for: .pasteImageText)
+        }
         // No default for auto-trim toggle; user can opt in via Settings.
     }
 
@@ -104,6 +122,10 @@ final class HotkeyManager: ObservableObject {
     @discardableResult
     private func handlePasteOriginalHotkey() -> Bool {
         self.monitor.pasteOriginal()
+    }
+
+    private func handlePasteImageTextHotkey() {
+        Task { await self.monitor.pasteTextFromImage() }
     }
 
     private func toggleAutoTrim() {

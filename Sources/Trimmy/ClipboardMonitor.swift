@@ -416,6 +416,47 @@ extension ClipboardMonitor {
         return true
     }
 
+    /// Recognizes text in a clipboard image and pastes it, then restores the image to the clipboard.
+    @discardableResult
+    func pasteTextFromImage() async -> Bool {
+        guard self.settings.showImageTextOption else {
+            self.lastSummary = "Image text option disabled."
+            return false
+        }
+        guard self.accessibilityPermission.isTrusted else {
+            self.lastSummary = Self.accessibilityPermissionMessage
+            return false
+        }
+        guard let image = ImageTextRecognizer.image(on: self.pasteboard) else {
+            self.lastSummary = "No image on the clipboard."
+            return false
+        }
+
+        let recognized: String
+        do {
+            recognized = try await ImageTextRecognizer.recognizeText(in: image.data)
+        } catch {
+            Telemetry.clipboard.error("Image text recognition failed: \(error.localizedDescription, privacy: .public)")
+            self.lastSummary = "Could not read text from the image."
+            return false
+        }
+
+        guard !recognized.isEmpty else {
+            self.lastSummary = "No text found in the image."
+            return false
+        }
+
+        self.cache(original: recognized, trimmed: nil)
+        self.updateSummary(with: recognized)
+        self.performPaste(with: recognized, restoring: image)
+        return true
+    }
+
+    /// True when the clipboard holds an image Trimmy can run text recognition on.
+    func clipboardHasImage() -> Bool {
+        ImageTextRecognizer.hasImage(on: self.pasteboard)
+    }
+
     func urlQueryParamStripPreviewSource() -> String? {
         guard self.settings.showURLQueryParamStripOption else { return nil }
         return self.currentURLQueryParamStrip()?.stripped
@@ -613,6 +654,17 @@ extension ClipboardMonitor {
         self.restorePasteboard(string: previousString)
     }
 
+    private func performPaste(with text: String, restoring image: ImageTextRecognizer.ClipboardImage) {
+        self.ignoreChangeWhile {
+            self.pasteboard.declareTypes([.string, self.trimmyMarker], owner: nil)
+            self.pasteboard.setString(text, forType: .string)
+            self.pasteboard.setData(Data(), forType: self.trimmyMarker)
+        }
+
+        self.pasteIntoFrontmostApp()
+        self.restorePasteboard(image: image)
+    }
+
     private func ignoreChangeWhile(_ work: () -> Void) {
         let before = self.pasteboard.changeCount
         work()
@@ -629,6 +681,16 @@ extension ClipboardMonitor {
             self.ignoreChangeWhile {
                 self.pasteboard.clearContents()
                 self.pasteboard.setString(string, forType: .string)
+            }
+        }
+    }
+
+    private func restorePasteboard(image: ImageTextRecognizer.ClipboardImage) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + self.pasteRestoreDelay) { [weak self] in
+            guard let self else { return }
+            self.ignoreChangeWhile {
+                self.pasteboard.clearContents()
+                self.pasteboard.setData(image.data, forType: image.type)
             }
         }
     }

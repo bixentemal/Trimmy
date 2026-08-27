@@ -67,6 +67,8 @@ These paste actions need macOS Accessibility permission. Trimmy prompts for it w
 
 The menu can reflow hard-wrapped Markdown while preserving headings, lists, blank lines, and fenced code. A separate action removes URL query parameters while retaining configured identity parameters such as YouTube video IDs, GitHub tabs, and Figma node IDs.
 
+When the clipboard holds an image, **Paste Text from Image** recognizes its text on device, pastes it, and restores the image to the clipboard. Line breaks, list bullets, indentation, and paragraph breaks survive the round trip. It is available from the menu and can take a global shortcut.
+
 Box-drawing gutters such as `│` and `┃` can also be removed from copied terminal output without stripping real shell pipes.
 
 ![Markdown reformatting example](markdown-trimmed.jpg)
