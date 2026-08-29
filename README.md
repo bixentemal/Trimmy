@@ -43,6 +43,10 @@ xattr -dr com.apple.quarantine /Applications/TrimmyOCR.app
 5. Grant **Accessibility** permission when prompted (System Settings → Privacy & Security →
    Accessibility). Every paste action needs it; automatic clipboard trimming works without it.
 
+Upgrading to a later build resets that grant, because an unsigned app is identified by its code
+hash and each build has a new one. If pasting stops working after an update, run
+`tccutil reset Accessibility com.bixentemal.trimmy-ocr` and grant the permission again.
+
 Prefer the official, signed, notarized app without OCR? Install upstream instead:
 `brew install --cask steipete/tap/trimmy`. Both can be installed at the same time.
 
@@ -159,6 +163,24 @@ pnpm check
 
 Packaging signs ad-hoc by default in this fork, so it works without a Developer ID. Set
 `APP_IDENTITY` to sign with your own certificate instead.
+
+### Accessibility permission after a rebuild
+
+An ad-hoc signature has no stable identity: macOS pins the Accessibility grant to the binary's
+code hash, and every rebuild produces a new one. The old grant then silently stops applying — the
+checkbox still looks enabled in System Settings, but the app reports "Accessibility needed to
+paste" and every paste action no-ops.
+
+Unchecking and re-checking the box does not help; it keeps the stale hash. Clear the entry instead,
+then re-grant:
+
+```sh
+tccutil reset Accessibility com.bixentemal.trimmy-ocr
+```
+
+Relaunch the app and click **Grant Accessibility** in its menu. Signing with a real Developer ID
+(`APP_IDENTITY`) avoids this entirely, since the grant then follows the certificate rather than the
+hash.
 
 ## Related
 
