@@ -462,12 +462,12 @@ extension ClipboardMonitor {
         return self.currentURLQueryParamStrip()?.stripped
     }
 
-    func struckOriginalPreview(limit _: Int? = nil) -> AttributedString {
+    func struckOriginalPreview(limit: Int? = nil) -> AttributedString {
         guard let original = self.lastOriginalText else {
             return AttributedString(self.lastSummary.isEmpty ? "No actions yet" : self.lastSummary)
         }
         let trimmed = self.lastTrimmedText ?? original
-        return ClipboardMonitor.struck(original: original, trimmed: trimmed)
+        return ClipboardMonitor.struck(original: original, trimmed: trimmed, limit: limit)
     }
 
     func trimmedPreviewText() -> String {
@@ -708,7 +708,7 @@ extension ClipboardMonitor {
         up?.post(tap: .cghidEventTap)
     }
 
-    static func struck(original: String, trimmed: String, limit _: Int? = nil) -> AttributedString {
+    static func struck(original: String, trimmed: String, limit: Int? = nil) -> AttributedString {
         let o = Array(original)
         let t = Array(trimmed)
 
@@ -740,7 +740,27 @@ extension ClipboardMonitor {
             ], range: NSRange(location: idx, length: 1))
         }
 
-        return AttributedString(base)
+        guard let limit else { return AttributedString(base) }
+        return AttributedString(ClipboardMonitor.ellipsize(base, limit: limit))
+    }
+
+    /// Middle-ellipsizes an already-struck preview so the strike marks stay aligned
+    /// with the characters that remain visible.
+    private static func ellipsize(_ attributed: NSAttributedString, limit: Int) -> NSAttributedString {
+        let string = attributed.string as NSString
+        guard limit >= 3, string.length > limit else { return attributed }
+        let keep = limit - 1 // account for ellipsis
+        let headCount = keep / 2
+        let tailCount = keep - headCount
+        let headRange = string.rangeOfComposedCharacterSequences(for: NSRange(location: 0, length: headCount))
+        let tailRange = string.rangeOfComposedCharacterSequences(
+            for: NSRange(location: string.length - tailCount, length: tailCount))
+
+        let result = NSMutableAttributedString()
+        result.append(attributed.attributedSubstring(from: headRange))
+        result.append(NSAttributedString(string: "\u{2026}"))
+        result.append(attributed.attributedSubstring(from: tailRange))
+        return result
     }
 
     private func registerTrimEvent() {

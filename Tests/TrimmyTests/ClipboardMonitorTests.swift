@@ -581,6 +581,18 @@ struct ClipboardMonitorTests {
     }
 
     @Test
+    func `struck respects a preview limit`() {
+        let original = String(repeating: "abcde", count: 40)
+        let trimmed = original
+
+        let attributed = ClipboardMonitor.struck(original: original, trimmed: trimmed, limit: 30)
+        let rendered = NSAttributedString(attributed).string
+
+        #expect(rendered.count <= 30)
+        #expect(rendered.contains("\u{2026}"))
+    }
+
+    @Test
     func `paste text from image pastes recognized text and restores the image`() async throws {
         let settings = AppSettings()
         settings.autoTrimEnabled = false
