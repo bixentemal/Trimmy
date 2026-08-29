@@ -96,7 +96,7 @@ The action is off the critical path: nothing runs until you invoke it, so copyin
 triggers background work.
 
 Turn the menu entry off in **Settings → General → Menu actions**. Assign a global shortcut in
-**Settings → Shortcuts** (default ⌘⌥⇧O, disabled until you enable it).
+**Settings → Shortcuts** (default ⌘⌥O, disabled until you enable it).
 
 ## Choose when Trimmy acts
 

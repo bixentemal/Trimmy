@@ -108,7 +108,7 @@ final class HotkeyManager: ObservableObject {
         }
         if KeyboardShortcuts.getShortcut(for: .pasteImageText) == nil {
             KeyboardShortcuts.setShortcut(
-                .init(.o, modifiers: [.command, .option, .shift]),
+                .init(.o, modifiers: [.command, .option]),
                 for: .pasteImageText)
         }
         // No default for auto-trim toggle; user can opt in via Settings.
